@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online platba dobírky - nový systém</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Proměnné pro snadnou úpravu barev */
+        :root {
+            --primary-color: #2563eb;
+            --primary-dark: #1e40af;
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0;
+            --warning-bg: #fef2f2;
+            --warning-border: #fca5a5;
+            --warning-text: #991b1b;
+        }
+
+        /* Základní reset a nastavení */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Hlavička */
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 0.8s ease forwards;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: var(--text-light);
+            margin-top: 20px;
+        }
+
+        /* Dělící čára */
+        hr {
+            border: 0;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--border-color), transparent);
+            margin: 30px 0;
+        }
+
+        /* Karty s kroky */
+        .steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .step-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            display: flex;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            
+            /* Výchozí stav pro animaci při scrollování */
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .step-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .step-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .step-img-wrapper {
+            flex: 0 0 35%;
+            min-height: 250px;
+        }
+
+        .step-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .step-content {
+            padding: 30px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .step-content h3 {
+            color: var(--primary-color);
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Formátování textu */
+        .highlight {
+            font-weight: 600;
+            color: var(--primary-dark);
+            background-color: #dbeafe;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .highlight-red {
+            font-weight: 700;
+            color: #dc2626;
+        }
+
+        .account-number {
+            display: inline-block;
+            background: #f1f5f9;
+            border: 1px dashed #94a3b8;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-top: 10px;
+        }
+
+        /* Styl pro klikatelný odznak (VIZ ZDE) */
+        .badge-clickable {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+            display: inline-block;
+            border: none;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+        }
+
+        .badge-clickable:hover {
+            background-color: var(--primary-dark);
+            transform: scale(1.05);
+        }
+
+        /* Sekce problémů / Upozornění */
+        .troubleshooting-section {
+            margin-top: 50px;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .troubleshooting-section.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .troubleshooting-section h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .warning-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .warning-list li {
+            background: var(--warning-bg);
+            border-left: 5px solid var(--warning-border);
+            padding: 20px;
+            border-radius: 0 12px 12px 0;
+            color: var(--warning-text);
+            position: relative;
+        }
+
+        .warning-list li::before {
+            content: "⚠️";
+            position: absolute;
+            left: 20px;
+            top: 22px;
+            font-size: 1.2rem;
+        }
+
+        .warning-list li p {
+            margin-left: 35px;
+        }
+
+        /* STYLING PRO PŘEKRYVNÉ OKNO (MODAL) */
+        .modal-overlay {
+            display: none; /* Skryté v základu */
+            position: fixed;
+            z-index: 2000;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.6); /* Tmavé moderní pozadí */
+            backdrop-filter: blur(4px); /* Rozostření pozadí */
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-card {
+            background: var(--bg-card);
+            padding: 35px 25px;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: translateY(0);
+        }
+
+        .modal-card h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+
+        .modal-card p {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            margin-bottom: 15px;
+        }
+
+        .modal-close-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 25px;
+            width: 100%;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        .modal-close-btn:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .modal-close-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Responzivní design */
+        @media (max-width: 768px) {
+            .step-card {
+                flex-direction: column;
+            }
+            
+            .step-img-wrapper {
+                height: 200px;
+                min-height: auto;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .container {
+                padding: 20px 15px;
+            }
+        }
+
+        /* Animace inicializace hlavičky */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Online platba dobírky - nový systém</h1>
+            <hr>
+            <h2>Informace pro nový systém platby dobírky za zásilku online</h2>
+        </header>
+
+        <main>
+            <div class="steps-container">
+                
+                <div class="step-card">
+                    <div class="step-img-wrapper">
+                        <img src="obrazek1.jpg" alt="Vyzvednutí zásilky" class="step-img" loading="lazy">
+                    </div>
+                    <div class="step-content">
+                        <h3>1. Vyzvednutí zásilky</h3>
+                        <p>Jakmile je zásilka na dobírku připravena k vyzvednutí na výdejním místě, systém zašle automatickou zprávu pro vyzvednutí do aplikace <span class="highlight">WhatsApp</span>. Pokud administrátor u této konkrétní zásilky povolil platbu online, odkaz ze zprávy načte nový systém, kde jsou veškeré údaje pro vyzvednutí, ale také se zde nachází menu pro sledování platby. Pomocí údajů pro vyzvednutí na této stránce je možné zásilku vyzvednout. Taková zásilka je na dobírku, tedy je potřeba ji uhradit <strong>hotově nebo kartou</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-img-wrapper">
+                        <img src="obrazek2.jpg" alt="Dodání zásilky" class="step-img" loading="lazy">
+                    </div>
+                    <div class="step-content">
+                        <h3>2. Dodání zásilky</h3>
+                        <p>Po doručení zásilky si ji převezmu, zkontroluji obsah a v systému potvrdím, že je vše v pořádku. Od této chvíle systém čeká, až proběhne ještě jedno potvrzení - až odesílatel zásilky obdrží platbu za dobírku od přepravní společnosti. Přepravce je pouze zprostředkovatelem převodu finančních prostředků, <span class="highlight-red">NON-REFUNDABLE</span>. Tohle trvá zpravidla <strong>3 - 6 dní</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-img-wrapper">
+                        <img src="obrazek3.jpg" alt="Odeslání platby online" class="step-img" loading="lazy">
+                    </div>
+                    <div class="step-content">
+                        <h3>3. Odeslání platby online</h3>
+                        <p>Jakmile odesílatel obdrží platbu za dobírku a je vše v pořádku, systém spáruje potřebné údaje a odešle platbu online. Platba online se odešle automaticky ve výši hodnoty uhrazené dobírky na účet:<br>
+                        <span class="account-number">670100-2216368698/6210</span></p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-img-wrapper">
+                        <img src="obrazek4.jpg" alt="Platba bude přijata" class="step-img" loading="lazy">
+                    </div>
+                    <div class="step-content">
+                        <h3>4. Platba bude přijata</h3>
+                        <p>Platba dorazí na uvedený účet <button type="button" id="openModalBtn" class="badge-clickable">VIZ ZDE</button> <strong>do 10 dní</strong> od doručení zásilky.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <hr>
+
+            <section class="troubleshooting-section">
+                <h2>Platba nedorazila v uvedeném termínu?</h2>
+                <ul class="warning-list">
+                    <li>
+                        <p>Stav platby je možné jednoduše sledovat ve spodní části stránky (odkaz), která obsahuje údaje pro vyzvednutí zásilky (dorazila pro vyzvednutí zásilky do WhatsAppu). Pokud se stav platby aktivně mění, je vše v pořádku a platba je na cestě. Například, pokud je poslední změna stavu platby zaevidována včera nebo v posledních pár dnech, je to dobré znamení. Naopak, pokud ve stavu platby je poslední změna zaevidována <strong>před více než 8 dny</strong>, je čas začít jednat! Obrať se na mě osobně (odpovědí na zprávu WhatsApp ne, odpovědi spadají do nesledované složky).</p>
+                    </li>
+                    <li>
+                        <p><strong>Platba nedorazila ani po 14 dnech od převzetí zásilky?</strong> Je čas začít jednat!</p>
+                    </li>
+                    <li>
+                        <p>Ve sledování stavu platby je možné po otevření odkazu s údaji pro vyzvednutí zásilky (ve zprávě) opakovaně sledovat stav platby v reálném čase. Ukázal se ve sledování stav <span class="highlight">Transakce dokončena</span> a platba zatím nedorazila? Vyčkej alespoň 24 hodin od této informace, platba zpravidla do té doby dorazí a v systému se ukáže nový stav (může jít o tvz. předpověď na poslední míli). Standardně je platba doručena <strong>do 60 minut</strong> od stavu Transakce dokončena. Pokud to trvá více než 24 hodin, je čas jednat!</p>
+                    </li>
+                </ul>
+            </section>
+        </main>
+    </div>
+
+    <div id="accountModal" class="modal-overlay">
+        <div class="modal-card">
+            <h3>Číslo účtu pro platbu</h3>
+            <p>Platební údaje uložené v systému (pro změnu je potřeba se neprodleně obrátit na administrátora!):</p>
+            <span class="account-number">670100-2216368698/6210</span>
+            <button type="button" id="closeModalBtn" class="modal-close-btn">Rozumím</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            /* 1. Logika pro postupné odkrývání prvků při scrollování */
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.12
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            const cards = document.querySelectorAll('.step-card');
+            const troubleSection = document.querySelector('.troubleshooting-section');
+
+            cards.forEach(card => observer.observe(card));
+            if (troubleSection) observer.observe(troubleSection);
+
+
+            /* 2. Logika pro otevírání a zavírání překryvného okna */
+            const modal = document.getElementById('accountModal');
+            const openModalBtn = document.getElementById('openModalBtn');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+
+            // Otevření okna
+            openModalBtn.addEventListener('click', () => {
+                modal.classList.add('show');
+            });
+
+            // Zavření okna tlačítkem "Rozumím"
+            closeModalBtn.addEventListener('click', () => {
+                modal.classList.remove('show');
+            });
+
+            // Zavření okna kliknutím mimo samotnou kartu (na tmavé pozadí)
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
